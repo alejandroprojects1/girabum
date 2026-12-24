@@ -3,7 +3,7 @@
 Jogo musical para o 1º ano. Um disco gira na tela, a criança aperta a cor que passa pela agulha e a música toca. A cada volta certa entra mais um instrumento.
 
 - `index.html`, `estilo.css`, `jogo.js`: o jogo. Abre direto no navegador, sem instalar nada.
-- `musicas.js`: os cinco discos. Dá para mudar notas e velocidade ali.
+- `musicas.js`: os cinco discos. Dá para mudar notas, velocidade, ritmo da banda e o que toca na festa.
 - `som.js`: todos os sons, gerados no navegador.
 - `img/`: imagens 3D feitas para este jogo. `ferramentas/cena.py` refaz (Blender, módulo `bpy`) e `ferramentas/web.py` converte.
 - `testes/jogo.test.js`: joga sozinho com um controle simulado (Playwright).

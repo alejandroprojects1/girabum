@@ -20,7 +20,17 @@ function vai(t) {
 }
 const bot = (c, on) => `img/b${on ? 1 : 0}_${c}.webp`, par = c => `<img src="${bot(c, 0)}" alt="" draggable="false"><img src="${bot(c, 1)}" alt="" draggable="false">`
 const geo = N => { let r = .4, b; for (let i = 0; i < 9; i++) { b = Math.min(.205, 2 * Math.PI * r / N * .96); r = .488 - b * .62 } return { r, b } }
-const notasDe = m => [...m.n].flatMap((c, s) => c === '.' ? [] : [{ s, c: +c }])
+// casas de uma volta: s = casa, c = botão (ou nada, se a nota não tem botão), tom = nota, dura = casas até a próxima
+const notasDe = (n, m) => {
+  const L = [...n].flatMap((c, s) => c === '.' ? [] : [{ s, c: c in EXTRAS ? null : +c, tom: c in EXTRAS ? EXTRAS[c] : m.tons[+c] }])
+  L.forEach((x, k) => x.dura = (k + 1 < L.length ? L[k + 1].s : L[0].s + n.length) - x.s); return L
+}
+const corNota = c => c === null ? Object.keys(CORES).reverse().find(x => !cfg.cores.includes(x)) : cfg.cores[c]
+function poeBolas(notas, N) { // desenha as bolinhas de uma volta
+  const g = geo(N), t = $('#toca'); t.style.setProperty('--r', g.r); t.style.setProperty('--b', `calc(var(--D)*${g.b})`)
+  $('#bolas').innerHTML = notas.map(n => `<img src="img/n_${corNota(n.c)}.webp" alt="" style="--a:${-n.s / N * 360}deg">`).join('')
+  notas.forEach((n, k) => n.el = $('#bolas').children[k])
+}
 
 const TINTAS = ['#e02a20', '#ffc21a', '#12a354', '#1266e3', '#ff6fae']
 function rotulo(i) { // papel do centro do disco: gomos coloridos, para ver que ele gira
@@ -30,7 +40,7 @@ function rotulo(i) { // papel do centro do disco: gomos coloridos, para ver que 
 function montaEstante() {
   $('#estante').innerHTML = MUSICAS.map((m, i) => {
     const N = m.n.length, g = geo(N)
-    return `<button data-i="${i}" aria-label="${m.nome}" style="--c:${CORES[cfg.cores[i]]};color:${['vermelho', 'verde', 'azul', 'roxo'].includes(cfg.cores[i]) ? '#fff' : '#14161b'}"><span class="capa"><span class="roda"><img src="img/disco.webp" alt=""><svg class="rot" viewBox="-50 -50 100 100">${rotulo(i)}</svg>${notasDe(m).map(n => `<img class="n" src="img/n_${cfg.cores[n.c]}.webp" alt="" style="--a:${-n.s / N * 360}deg;--b:calc(var(--d)*${Math.min(g.b, .165)})">`).join('')}</span><img class="fig" src="img/f_${m.fig}.webp" alt="">${cfg.feitos[i] ? '<svg class="feito" viewBox="-50 -50 100 100"><path fill="#ffc21a" d="M0-40L11.700-14 40-12 18 6 25 34 0 18-25 34-18 6-40-12-11.700-14z"/></svg>' : ''}</span><img class="aperta" src="${bot(cfg.cores[i], 0)}" alt=""><small>${m.nome}</small></button>`
+    return `<button data-i="${i}" aria-label="${m.nome}" style="--c:${CORES[cfg.cores[i]]};color:${['vermelho', 'verde', 'azul', 'roxo'].includes(cfg.cores[i]) ? '#fff' : '#14161b'}"><span class="capa"><span class="roda"><img src="img/disco.webp" alt=""><svg class="rot" viewBox="-50 -50 100 100">${rotulo(i)}</svg>${notasDe(m.n, m).map(n => `<img class="n" src="img/n_${cfg.cores[n.c]}.webp" alt="" style="--a:${-n.s / N * 360}deg;--b:calc(var(--d)*${Math.min(g.b, .165)})">`).join('')}</span><img class="fig" src="img/f_${m.fig}.webp" alt="">${cfg.feitos[i] ? '<svg class="feito" viewBox="-50 -50 100 100"><path fill="#ffc21a" d="M0-40L11.700-14 40-12 18 6 25 34 0 18-25 34-18 6-40-12-11.700-14z"/></svg>' : ''}</span><img class="aperta" src="${bot(cfg.cores[i], 0)}" alt=""><small>${m.nome}</small></button>`
   }).join('')
   $$('#estante>button').forEach(b => b.onclick = () => { Som.liga(); comeca(+b.dataset.i) })
 }
@@ -63,15 +73,13 @@ teclasTela.forEach((b, i) => {
 function pintaBotoes() { teclasTela.forEach((b, i) => { b.innerHTML = par(cfg.cores[i]); b.setAttribute('aria-label', cfg.cores[i]) }) }
 
 function comeca(i) {
-  const m = MUSICAS[i], N = m.n.length, notas = notasDe(m), g = geo(N)
+  const m = MUSICAS[i], N = m.n.length, notas = notasDe(m.n, m)
   vai('jogo'); pintaBotoes(); $('#fim').hidden = true
   J = { i, m, N, notas, fase: 'joga', ritmo: cfg.ritmo, usa: new Set(notas.map(n => n.c)), banda: 0, voltas: 0 }
   $('#campo').style.setProperty('--c', CORES[cfg.cores[i]])
-  const t = $('#toca'); t.style.setProperty('--r', g.r); t.style.setProperty('--b', `calc(var(--D)*${g.b})`)
+  poeBolas(notas, N)
   $('#rotulo').innerHTML = rotulo(i); $('#figura').src = `img/f_${m.fig}.webp`
-  $('#bolas').innerHTML = notas.map(n => `<img src="img/n_${cfg.cores[n.c]}.webp" alt="" style="--a:${-n.s / N * 360}deg">`).join('')
-  notas.forEach((n, k) => n.el = $('#bolas').children[k])
-  Som.prepara([...new Set(m.ac.flatMap(a => [...a.b, ...a.a]))])
+  Som.prepara([...new Set([m, ...m.festa].flatMap(p => [...p.ac]).flatMap(a => [...ACORDES[a].b, ...ACORDES[a].a]))])
   teclasTela.forEach((b, k) => { b.classList.toggle('fora', !J.usa.has(k)); b.classList.remove('on', 'chama') })
   for (const [n] of BANDA) { el[n].p.className = 'perso espera' } for (const n in PERSOS) cara(n, 'feliz')
   zera()
@@ -84,6 +92,7 @@ function zera() { // começa a contagem de voltas do ritmo atual
   J.fase = 'joga'; marca()
   $$('#ritmo button').forEach(b => { const s = +b.dataset.r === cfg.ritmo; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 })
 }
+const tolera = () => Math.min(.42 / J.T, .8) // em casas do disco: até 0,42 s antes ou depois
 const alvo = () => J.volta * J.N + J.notas[J.idx].s
 function marca() { // destaca a bolinha da vez
   J.notas.forEach((n, k) => n.el.classList.toggle('alvo', J.fase === 'joga' && !J.ritmo && k === J.idx))
@@ -93,7 +102,7 @@ function acende(i, ms = 150) { const b = teclasTela[i]; b.classList.add('on'); c
 function reanima(e, c) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); clearTimeout(e['t' + c]); e['t' + c] = setTimeout(() => e.classList.remove(c), 750) }
 
 function acerta(n) {
-  Som.nota(J.m.tons[n.c]); n.st = 1; n.el.classList.add('foi'); n.el.classList.remove('alvo')
+  Som.nota(n.tom, undefined, undefined, n.dura * J.T); n.st = 1; n.el.classList.add('foi'); n.el.classList.remove('alvo')
   $('#mira').style.setProperty('--brilha', CORES[cfg.cores[n.c]]); reanima($('#mira'), 'bate')
   J.certos++; J.canta = .35; J.quando = performance.now(); J.ultimaCor = n.c
 }
@@ -117,8 +126,8 @@ function aperta(i) {
     marca()
   } else {
     if (J.pos < -1) return
-    const folga = Math.min(.42 / J.T, .62); let m = null, d = folga
-    for (const n of J.notas) { if (n.c !== i || n.st) continue; const x = Math.abs(n.s + n.vale * J.N - J.pos); if (x <= d) { d = x; m = n } }
+    const folga = tolera(); let m = null, d = 1e9
+    for (const n of J.notas) { if (n.c !== i || n.st) continue; const x = n.s + n.vale * J.N; if (Math.abs(x - J.pos) <= folga && x < d) { d = x; m = n } } // cores repetidas: vale a mais antiga
     if (m) { acerta(m); confere(m) } else if (!(i === J.ultimaCor && performance.now() - J.quando < 160)) erra()
   }
 }
@@ -143,8 +152,32 @@ function festa() {
   setTimeout(() => {
     if (J !== a) return
     confete()
-    setTimeout(() => { if (J !== a) return; J.fase = 'festa'; J.T = J.m.T[2]; J.pos = -1; J.meia = null; J.toque = 0; J.notas.forEach(n => n.el.className = '') }, 1500)
+    setTimeout(() => { if (J !== a) return; comecaFesta() }, 1500)
   }, 700)
+}
+// a festa inteira vira uma lista de sons com hora marcada; as bolinhas acompanham
+function comecaFesta() {
+  let t = 0; const sons = [], partes = []
+  for (const p of J.m.festa) {
+    const T = p.T || J.m.T[2], N = p.n.length, notas = notasDe(p.n, J.m); partes.push({ t0: t, T, N, notas })
+    // numa parte com casas mais curtas, a banda anda de duas em duas para manter o mesmo pulso
+    const k = Math.round(J.m.T[2] / T)
+    for (let h = 0; h < N * 2 / k; h++) sons.push([t + h * T * k / 2, x => banda(h, x, p.ac[Math.min(N - 1, h * k >> 1)], T * k, 4)])
+    for (const n of notas) sons.push([t + n.s * T, x => { Som.nota(n.tom, x, .5, n.dura * T); Som.nota(n.tom + 12, x, .1) }])
+    t += N * T
+  }
+  const a = J.m.festa.at(-1).ac.at(-1); sons.push([t, x => Som.final(ACORDES[a], J.m.tons[0], x)])
+  teclasTela.forEach(b => b.classList.remove('fora')) // na festa todos os botões podem tocar
+  J.fase = 'festa'; J.festa = { t: -.6, fim: t, sons: sons.sort((a, b) => a[0] - b[0]), i: 0, partes, k: -1, v: 0 }
+}
+function passoFesta(dt) {
+  const F = J.festa; F.t += dt
+  while (F.i < F.sons.length && F.sons[F.i][0] - F.t < .1) { const [t, som] = F.sons[F.i++]; som(Som.agora() + Math.max(0, t - F.t)) }
+  if (F.k < F.partes.length - 1 && F.t >= F.partes[F.k + 1].t0 - (F.k < 0 ? 9 : 0)) { const p = F.partes[++F.k]; J.N = p.N; J.notas = p.notas; F.v = 0; poeBolas(p.notas, p.N) }
+  const p = F.partes[F.k]; J.pos = Math.min(p.N, (F.t - p.t0) / p.T)
+  for (let n; (n = p.notas[F.v]) && n.s <= J.pos; F.v++) { if (n.c !== null) acende(n.c, 130); $('#mira').style.setProperty('--brilha', CORES[corNota(n.c)]); reanima($('#mira'), 'bate'); n.el.classList.add('foi'); J.canta = .25 }
+  if (F.t >= F.fim && !F.tcham) { F.tcham = 1; for (let i = 0; i < 5; i++) acende(i, 700); J.canta = .9; J.pulo = .8 }
+  if (F.t > F.fim + 1.9) fim()
 }
 function fim() {
   J.fase = 'fim'; travaAte = performance.now() + 900
@@ -162,14 +195,15 @@ function confete() {
 }
 
 // ---------- acompanhamento: cada casa do disco tem duas metades ----------
-function banda(h, t) {
-  const N = J.N, s = ((h >> 1) % N + N) % N, forte = !(h & 1), ac = J.m.ac[s], T = J.T, b = J.fase === 'festa' ? 4 : J.banda
-  if (h < 0) { if (forte && J.ritmo && J.fase === 'joga') Som.tique(t, true); return }
-  if (!b) { if (forte && J.ritmo) Som.tique(t, s % 4 === 0); return }
-  Som.pandeiro(t, forte ? (s % 2 ? 1 : .55) : .4, T)
-  if (b > 1) { if (forte && s % 2 === 0) Som.zabumba(t, .95); if (!forte && s % 2 === 1) Som.zabumba(t, .5); if (forte && s % 4 === 3) Som.bacalhau(t) }
-  if (b > 2) { if (forte) Som.violao([ac.b[s % 2]], t, .62); else Som.violao(ac.a, t, .3) }
-  if (b > 3 && forte) Som.sanfona(ac.a.slice(0, 3), t, T, .035)
+function banda(h, t, acorde, T = J.T, b = J.banda) {
+  if (h < 0) { if (!(h & 1) && J.ritmo) Som.tique(t, true); return }
+  const s = (h >> 1) % J.N, ac = ACORDES[acorde || J.m.ac[s]], L = LEVADAS[J.m.levada]
+  if (!b) { if (!(h & 1) && J.ritmo) Som.tique(t, s % 4 === 0); return }
+  const f = k => { const c = L[k][h % L[k].length]; return c === '.' ? 0 : c > 0 ? c / 9 : c }; let v
+  if (v = f('pan')) Som.pandeiro(t, v)
+  if (b > 1) { if (v = f('zab')) Som.zabumba(t, v); if (v = f('cx')) Som.caixa(t, v) }
+  if (b > 2) { if (v = f('bx')) Som.violao([ac.b[v === 'b' ? 0 : 1]], t, .6); if (v = f('vio')) Som.violao(ac.a, t, v * .42) }
+  if (b > 3 && (v = f('san'))) Som.sanfona(ac.a.slice(0, 3), t, v * 9 * T / 2, .042)
 }
 
 // ---------- quadro a quadro ----------
@@ -189,22 +223,16 @@ function passo(dt) {
     const h1 = Math.floor(J.pos * 2 + 1e-6)
     if (J.meia === null) J.meia = -1
     while (J.meia < h1) { J.meia++; const t = performance.now(); if (t - J.ultimo > 95 || J.meia === h1 && t - J.ultimo > 45) { J.ultimo = t; banda(J.meia, Som.agora()) } }
-  } else if (J.fase === 'joga' || J.fase === 'festa') {
+  } else if (J.fase === 'festa') passoFesta(dt)
+  else if (J.fase === 'joga') {
     J.pos += dt / J.T
     if (J.meia === null) J.meia = Math.ceil(J.pos * 2) - 1
-    const fimFesta = J.N * 2
-    for (let t; t = (( J.meia + 1) / 2 - J.pos) * J.T, t < .1;) { J.meia++; if (J.fase === 'festa' && J.meia >= fimFesta * 2) continue; banda(J.meia, Som.agora() + Math.max(0, t)) }
-    if (J.fase === 'joga') {
-      const folga = Math.min(.42 / J.T, .62)
-      for (const n of J.notas) {
-        const x = J.pos - (n.s + n.vale * J.N)
-        if (!n.st && x > folga) { n.st = 2; n.el.classList.add('perdeu'); confere(n); if (!J || J.fase !== 'joga') return }
-        if (n.st && x > J.N * .55) { n.st = 0; n.vale++; n.el.classList.remove('foi', 'perdeu') }
-      }
-    } else {
-      const tot = J.notas.length
-      for (let n; J.toque < tot * 2 && (n = J.notas[J.toque % tot], n.s + (J.toque / tot | 0) * J.N <= J.pos + .02); J.toque++) { Som.nota(J.m.tons[n.c]); acende(n.c, 130); reanima($('#mira'), 'bate'); J.canta = .25 }
-      if (J.pos > fimFesta + .5) fim()
+    for (let t; t = ((J.meia + 1) / 2 - J.pos) * J.T, t < .1;) { J.meia++; banda(J.meia, Som.agora() + Math.max(0, t)) }
+    const folga = tolera()
+    for (const n of J.notas) {
+      const x = J.pos - (n.s + n.vale * J.N)
+      if (!n.st && x > folga) { n.st = 2; n.el.classList.add('perdeu'); confere(n); if (!J || J.fase !== 'joga') return }
+      if (n.st && x > J.N * .55) { n.st = 0; n.vale++; n.el.classList.remove('foi', 'perdeu') }
     }
   }
   J.anda = J.pos > p0 + 1e-6
@@ -213,7 +241,7 @@ function desenha(dt, t) {
   if (!J) return
   const giro = J.pos / J.N * 360; $('#giro').style.transform = `rotate(${giro}deg)`; $('#giro').style.setProperty('--giro', giro + 'deg')
   for (const k of ['canta', 'opa', 'pulo']) J[k] = Math.max(0, (J[k] || 0) - dt)
-  const f = J.fase === 'fim' ? t / 480 : J.pos, vivo = J.anda || J.fase === 'fim', am = calmo ? .2 : J.fase === 'joga' ? .7 : 1.300
+  const f = J.fase === 'fim' ? t / 480 : J.festa ? J.festa.t / .42 : J.pos, vivo = J.anda || J.fase === 'fim', am = calmo ? .2 : J.fase === 'joga' ? .7 : 1.300
   let k = 0
   for (const n in el) {
     const e = el[n]; if (n !== 'juca' && e.p.classList.contains('espera')) continue
