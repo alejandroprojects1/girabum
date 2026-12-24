@@ -5,7 +5,7 @@ let falhas = 0
 const ok = (c, t) => { console.log((c ? 'ok     ' : 'FALHOU ') + t); if (!c) falhas++ }
 // controle falso: window.pad[k] = true aperta o botão k
 const FALSO = () => { window.pad = {}; window.temPad = true; navigator.getGamepads = () => window.temPad ? [{ connected: true, id: 'Generic USB Joystick', index: 0, axes: [], buttons: Array.from({ length: 12 }, (_, k) => ({ pressed: !!window.pad[k], value: +!!window.pad[k] })) }] : [] }
-const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); await p.waitForTimeout(25); await p.evaluate(k => { pad[k] = false }, k); await p.waitForTimeout(25) }
+const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); await p.waitForTimeout(50); await p.evaluate(k => { pad[k] = false }, k); await p.waitForTimeout(30) }
 
 ;(async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
@@ -16,6 +16,7 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
   }
   const abre = async (p, i) => { await p.keyboard.press('1'); await p.waitForTimeout(700); await p.keyboard.press(String(i + 1)); await p.waitForTimeout(700) }
 
+  // grupos pequenos: páginas demais ao mesmo tempo atrasam o relógio do jogo
   await Promise.all([
     (async () => { // fios trocados: ensina e joga pelo controle
       const p = await nova(), fios = [7, 2, 9, 0, 4]
@@ -42,6 +43,8 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
       await p.waitForTimeout(1500)
       ok(await p.evaluate(() => document.querySelector('#botoes .chama')?.dataset.i) === '4', 'depois de um tempo, o botão certo se mexe')
     })(),
+  ])
+  await Promise.all([
     ...[[0, 0], [1, .3], [2, -.3]].map(([i, atraso]) => (async () => { // robô no ritmo da tartaruga, adiantado ou atrasado
       const p = await nova({ ritmo: 2 }); await abre(p, i)
       await p.evaluate(atraso => { window.robo = setInterval(() => { const J = Girabum.J; if (!J || J.fase !== 'joga') return
@@ -57,9 +60,11 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
     (async () => { // som: mede o que sai de verdade
       const p = await nova(); const r = await p.evaluate(async () => { Som.liga(); await new Promise(r => setTimeout(r, 300)); return Som.pronto() }); ok(r, 'som ligado')
     })(),
+  ])
+  await Promise.all([
     ...[[390, 844], [844, 390], [768, 1024], [1920, 1080], [700, 760]].map(([w, h]) => (async () => {
       const p = await nova(null, { width: w, height: h }); await abre(p, 3)
-      const r = await p.evaluate(() => { const c = s => document.querySelector(s).getBoundingClientRect(), v = c('.vinil'), a = c('#agulha'), b = c('#botoes'), k = c('#campo'); return { cabe: v.bottom <= k.bottom + 1 && v.left >= k.left - 1 && a.right <= k.right + 4 && a.top >= k.top - 2 && b.bottom <= innerHeight + 1, lado: document.documentElement.scrollWidth <= innerWidth, bt: b.width / 5 | 0 } })
+      const r = await p.evaluate(() => { const c = s => document.querySelector(s).getBoundingClientRect(), v = c('.vinil'), b = c('#botoes'), k = c('#campo'), D = v.width; /* a agulha pintada vai de -0,067 (alto) a 1,122 (direita) do tamanho do disco */ return { cabe: v.bottom <= k.bottom + 1 && v.left >= k.left - 1 && v.left + D * 1.122 <= k.right && v.top - D * .067 >= k.top && c('#mira').top >= k.top && b.bottom <= innerHeight + 1, lado: document.documentElement.scrollWidth <= innerWidth, bt: b.width / 5 | 0 } })
       ok(r.cabe && r.lado, `cabe na tela ${w}x${h} (botão com ${r.bt}px)`)
     })()),
   ])
