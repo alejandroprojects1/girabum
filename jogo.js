@@ -118,7 +118,8 @@ function comeca(i) {
   lado = i / 5 | 0; $('#campo').style.setProperty('--c', CORES[cfg.cores[i % 5]])
   poeBolas(notas, N)
   rotuloEl.innerHTML = rotulo(i); $('#figura').src = `img/f_${m.fig}.webp`
-  Som.prepara([...new Set([m, ...m.festa].flatMap(p => [...p.ac]).flatMap(a => [...ACORDES[a].b, ...ACORDES[a].a]))])
+  Som.prepara([...new Set([m, ...m.festa].flatMap(p => [...p.ac]).flatMap(a => [...ACORDES[a].b, ...ACORDES[a].a]))],
+    [...new Set(m.festa.flatMap(p => notasDe(p.n, m)).flatMap(n => [n.tom, n.tom + 12]))])
   teclasTela.forEach((b, k) => { b.classList.toggle('fora', !J.usa.has(k)); b.classList.remove('on', 'chama') })
   for (const [n] of BANDA) { el[n].p.className = 'perso espera' } for (const n in PERSOS) cara(n, 'feliz')
   zera()
