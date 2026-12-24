@@ -110,6 +110,12 @@ h1{font:800 clamp(38px,4.7vw,76px)/1.02 Gabarito,sans-serif;letter-spacing:-.025
 #toca.arranha #agulha{animation:pula .36s}
 @keyframes pula{30%{transform:rotate(5deg)}70%{transform:rotate(-1deg)}}
 
+/* ---- 3, 2, 1, começar ---- */
+#conta{z-index:4;left:50%;top:50%;translate:-50% -50%;width:calc(var(--D)*.56);height:calc(var(--D)*.56);border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font:800 calc(var(--D)*.46)/1 Gabarito,sans-serif;pointer-events:none;box-shadow:0 calc(var(--D)*.015) 0 #14161b40}
+#conta.palavra{width:auto;height:auto;padding:.32em .6em .38em;border-radius:99em;font-size:calc(var(--D)*.115);letter-spacing:-.02em}
+#conta.salta{animation:salta .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes salta{from{transform:scale(.4)}}
+
 /* ---- fim ---- */
 #fim{position:absolute;inset:0 61% 0 0;background:#fff;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:3%;padding:0 3%}
 #fim button{display:grid;justify-items:center;gap:3vh}

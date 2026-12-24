@@ -14,7 +14,8 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
     await p.addInitScript(FALSO); if (cfg) await p.addInitScript(c => localStorage.setItem('girabum', JSON.stringify(c)), cfg)
     await p.goto(URL); await p.waitForTimeout(700); return p
   }
-  const abre = async (p, i) => { await p.keyboard.press('1'); await p.waitForTimeout(700); await p.keyboard.press(String(i + 1)); await p.waitForTimeout(700) }
+  const abre = async (p, i) => { await p.keyboard.press('1'); await p.waitForTimeout(700); await p.keyboard.press(String(i + 1)); await comecou(p) }
+  const comecou = p => p.waitForFunction(() => Girabum.J && Girabum.J.fase === 'joga')
 
   // grupos pequenos: páginas demais ao mesmo tempo atrasam o relógio do jogo
   await Promise.all([
@@ -27,7 +28,9 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
       ok(await p.evaluate(f => f.every((k, i) => Girabum.cfg().pad[k] === i), fios), 'fios trocados ficam guardados')
       await p.reload(); await p.waitForTimeout(700)
       await clica(p, 7); await p.waitForTimeout(700); ok(await p.evaluate(() => Girabum.tela) === 'discos', 'qualquer botão do controle entra no jogo')
+      await p.evaluate(() => { window.contou = []; const c = document.querySelector('#conta'); new MutationObserver(() => { if (c.textContent !== contou.at(-1)) contou.push(c.textContent) }).observe(c, { childList: true }) })
       await clica(p, 7); await p.waitForTimeout(700); ok(await p.evaluate(() => Girabum.J.m.nome) === 'Cai, cai, balão', 'vermelho abre o disco vermelho')
+      await clica(p, fios[0]); await comecou(p); ok(await p.evaluate(() => contou.join(' ')) === '3 2 1 Começar!', 'contagem: 3, 2, 1, começar'); ok(await p.evaluate(() => Girabum.J.erros + Girabum.J.idx) === 0, 'apertar durante a contagem não conta')
       for (let n = 0; n < 60; n++) { const c = await p.evaluate(() => Girabum.J.fase === 'joga' ? Girabum.J.notas[Girabum.J.idx].c : -1); if (c < 0) break; await clica(p, fios[c]) }
       ok(await p.evaluate(() => Girabum.J.banda) === 4 && await p.evaluate(() => Girabum.J.voltas) === 5, 'espera: cinco voltas certas completam a banda')
       await p.waitForFunction(() => Girabum.J.fase === 'fim', null, { timeout: 20000 }); ok(true, 'a festa toca e chega ao fim')

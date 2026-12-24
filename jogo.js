@@ -14,7 +14,7 @@ const guarda = () => { try { localStorage.setItem('girabum', JSON.stringify(cfg)
 let tela = 'casa', travaAte = 0, lado = 0 // lado: 0 = A, 1 = B
 function vai(t) {
   larga(); tela = document.body.dataset.tela = t; travaAte = performance.now() + 600
-  if (t !== 'jogo') { J = null; $('#fim').hidden = true }
+  if (t !== 'jogo') { J = null; $('#conta').hidden = true; $('#fim').hidden = true }
   if (t === 'discos') { montaEstante() }
   if (t === 'ajuste') montaAjuste()
 }
@@ -97,10 +97,20 @@ function comeca(i) {
 function zera() { // começa a contagem de voltas do ritmo atual
   J.ritmo = cfg.ritmo; J.T = J.m.T[J.ritmo === 2 ? 1 : 0]
   J.idx = 0; J.volta = 0; J.feitas = 0; J.limpa = false; J.erros = 0; J.certos = 0; J.meia = null; J.ultimo = 0; J.parado = 0
-  J.pos = J.ritmo ? -4 : -.9
+  J.pos = J.ritmo ? -Math.max(1, 1 / J.T) : -.9 // depois do "Começar!", a primeira bolinha leva perto de 1 segundo para chegar
   J.notas.forEach(n => { n.st = 0; n.vale = 0; n.el.className = '' })
-  J.fase = 'joga'; marca()
+  J.fase = 'conta'; J.relogio = 0; J.numero = -1; marca()
   $$('#ritmo button').forEach(b => { const s = +b.dataset.r === cfg.ritmo; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 })
+}
+const CONTA = ['3', '2', '1', 'Começar!'], PASSO = .85 // segundos por número
+function contagem(dt) {
+  J.relogio += dt; const k = J.relogio / PASSO | 0
+  if (k === J.numero || k > 4) return
+  J.numero = k; const c = $('#conta')
+  if (k === 4) { c.hidden = true; return }
+  c.hidden = false; c.textContent = CONTA[k]; c.classList.toggle('palavra', k === 3); c.classList.remove('salta'); void c.offsetWidth; c.classList.add('salta')
+  Som.nota(k === 3 ? 84 : 72, undefined, .4, .3); J.pulo = .5
+  if (k === 3) { J.fase = 'joga'; marca() }
 }
 const tolera = () => Math.min(.42 / J.T, .8) // em casas do disco: até 0,42 s antes ou depois
 const alvo = () => J.volta * J.N + J.notas[J.idx].s
@@ -127,7 +137,7 @@ function aperta(i) {
   if (!J) return
   if (J.fase === 'fim') { const b = $(`#fim [data-b="${i}"]`); return b ? b.click() : Som.boing() }
   acende(i)
-  if (J.fase === 'festa') return
+  if (J.fase === 'festa' || J.fase === 'conta') return
   if (!J.usa.has(i)) { Som.boing(); J.pulo = .5; return }
   if (!J.ritmo) {
     const n = J.notas[J.idx]
@@ -221,6 +231,7 @@ let antes = performance.now(), dorme = 0
 function passo(dt) {
   if (!J) return
   const p0 = J.pos
+  if (J.numero < 4) contagem(dt)
   if (J.fase === 'joga' && !J.ritmo) {
     const A = alvo(), k = J.idx ? J.volta * J.N + J.notas[J.idx - 1].s : (J.volta ? (J.volta - 1) * J.N + J.notas.at(-1).s : -9)
     let v = 1 / J.T; if (J.pos < k) v = Math.max(v, (k - J.pos) * 7) // criança adiantada: o disco corre até ela
@@ -251,7 +262,7 @@ function desenha(dt, t) {
   if (!J) return
   const giro = J.pos / J.N * 360; $('#giro').style.transform = `rotate(${giro}deg)`; $('#giro').style.setProperty('--giro', giro + 'deg')
   for (const k of ['canta', 'opa', 'pulo']) J[k] = Math.max(0, (J[k] || 0) - dt)
-  const f = J.fase === 'fim' ? t / 480 : J.festa ? J.festa.t / .42 : J.pos, vivo = J.anda || J.fase === 'fim', am = calmo ? .2 : J.fase === 'joga' ? .7 : 1.300
+  const f = J.fase === 'fim' ? t / 480 : J.festa ? J.festa.t / .42 : J.pos, vivo = J.anda || J.fase === 'fim', am = calmo ? .2 : J.fase === 'joga' || J.fase === 'conta' ? .7 : 1.3
   let k = 0
   for (const n in el) {
     const e = el[n]; if (n !== 'juca' && e.p.classList.contains('espera')) continue
@@ -265,7 +276,7 @@ function desenha(dt, t) {
     if (n === 'juca') cara(n, J.opa ? 'opa' : J.canta ? 'canta' : 'feliz')
     k++
   }
-  const A = el.juca.amp || 0, fe = J.fase !== 'joga', b = Math.sin(f * Math.PI)
+  const A = el.juca.amp || 0, fe = J.fase !== 'joga' && J.fase !== 'conta', b = Math.sin(f * Math.PI)
   bracos[0].style.transform = `rotate(${(fe ? -8 + b * 26 : 38 + b * 15 * A) - (J.opa ? 45 : 0)}deg)`; bracos[1].style.transform = `rotate(${(fe ? -8 - b * 26 : 38 - b * 15 * A) - (J.opa ? 45 : 0)}deg)`
 }
 function quadro(t) { const dt = Math.min(.1, (t - antes) / 1000); antes = t; passo(Math.max(0, dt)); desenha(Math.max(0, dt), t); requestAnimationFrame(quadro) }
