@@ -74,6 +74,7 @@ const bracos = [$('.braco.e'), $('.braco.d')]
 
 // ---------- o jogo ----------
 let J = null
+if (!$('#conta')) $('#campo').insertAdjacentHTML('beforeend', '<div id="conta" hidden></div>') // página antiga guardada pelo navegador
 $('#botoes').innerHTML = Array.from({ length: 5 }, (_, i) => `<button data-i="${i}"></button>`).join('')
 const teclasTela = $$('#botoes button')
 teclasTela.forEach((b, i) => {

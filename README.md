@@ -12,3 +12,5 @@ Jogo musical para o 1º ano. Um disco gira na tela, a criança aperta a cor que 
 ## Músicas
 
 Melodias tradicionais, sem autor conhecido (Cai, cai, balão; Marcha soldado; Atirei o pau no gato; Borboletinha; Ciranda, cirandinha; Quando os santos, canto tradicional norte-americano; Maria tinha um carneirinho, melodia do século XIX; Meu lanchinho, que usa a melodia francesa Frère Jacques), Bate o sino (Jingle Bells, de James Pierpont, morto em 1893) e Ode à alegria, de Beethoven (morto em 1827). Só a melodia é usada, com arranjo próprio. As letras não aparecem.
+
+Antes de enviar uma mudança, rode `python3 ferramentas/versao.py`. Ele evita que o navegador misture arquivos velhos e novos.

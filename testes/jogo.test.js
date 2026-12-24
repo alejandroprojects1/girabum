@@ -8,6 +8,9 @@ const FALSO = () => { window.pad = {}; window.temPad = true; navigator.getGamepa
 const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); await p.waitForTimeout(50); await p.evaluate(k => { pad[k] = false }, k); await p.waitForTimeout(30) }
 
 ;(async () => {
+  const fs = require('fs'), raiz = require('path').join(__dirname, '..') + '/', pag = fs.readFileSync(raiz + 'index.html', 'utf8')
+  const pedidos = [...pag.matchAll(/(?:href|src)="([\w-]+\.(?:css|js))(?:\?v=(\w+))?"/g)]
+  ok(pedidos.length === 4 && pedidos.every(([, f, v]) => v === require('crypto').createHash('sha256').update(fs.readFileSync(raiz + f)).digest('hex').slice(0, 8)), 'versões em dia (senão, rode ferramentas/versao.py)')
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
   const nova = async (cfg, vp = { width: 1280, height: 720 }) => {
     const c = await b.newContext({ viewport: vp }), p = await c.newPage(); p.erros = []; p.on('pageerror', e => p.erros.push(e.message))
