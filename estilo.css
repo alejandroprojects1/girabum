@@ -37,7 +37,7 @@ h1{font:800 clamp(38px,4.7vw,76px)/1.02 Gabarito,sans-serif;letter-spacing:-.025
 /* ---- estante ---- */
 #discos header{position:absolute;z-index:2;inset:18px 18px auto}
 #estante{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:100%}
-#estante>button{--d:min(18.4vw,46vh);background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.5vh;padding-top:5vh;height:100%;transition:filter .15s}
+#estante>button{--d:min(18.4vw,46vh);background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.5vh;padding:4vh 0 9vh;height:100%;transition:filter .15s}
 #estante>button:hover .capa{transform:translateY(-8px)}
 #estante .capa{position:relative;width:var(--d);height:var(--d);transition:transform .2s}
 #estante .roda{position:absolute;inset:0;animation-duration:9s}
@@ -49,6 +49,15 @@ h1{font:800 clamp(38px,4.7vw,76px)/1.02 Gabarito,sans-serif;letter-spacing:-.025
 #estante>button:active .aperta{transform:translateY(6px)}
 #estante .feito{position:absolute;right:-2%;top:-4%;width:28%;fill:#fff;stroke:var(--tinta);stroke-width:5;stroke-linejoin:round}
 #estante small{font-size:18px;font-weight:600;line-height:1.15;height:2.3em;text-align:center;padding:0 8px;margin-top:-2.5vh}
+
+#virar{position:absolute;z-index:2;left:50%;bottom:3.5vh;translate:-50% 0;height:62px;padding:0 24px 0 18px;border-radius:99px;background:#fff;box-shadow:0 4px 14px #14161b40;display:flex;align-items:center;gap:9px}
+#virar svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;margin-right:5px}
+#virar i{width:16px;height:16px;border-radius:50%;background:#cfd4dd}
+#virar[data-lado="0"] i:nth-of-type(1),#virar[data-lado="1"] i:nth-of-type(2){background:var(--tinta)}
+#estante.virou .capa{animation:virou .5s ease-out}
+@keyframes virou{from{transform:perspective(900px) rotateY(180deg)}}
+#estante .segura .capa{transform:perspective(900px) rotateY(70deg);transition:transform .75s ease-in .15s}
+#estante .segura .aperta{transform:translateY(6px)}
 
 /* ---- jogo ---- */
 #jogo{--D:min(91vh,52vw);grid-template-columns:39% 61%}
@@ -145,9 +154,9 @@ button.cheio{background:var(--azul);color:#fff}.vazio{box-shadow:inset 0 0 0 2px
   #campo{grid-row:1}#palco{grid-row:2;padding:10px 12px;gap:4px}
   #fim{inset:54% 0 0}#fim .ic{width:min(22vw,17vh)}
   .passos{grid-template-columns:minmax(0,1fr)}
-  #discos .b-som{display:none}
+  #discos .b-som{display:none}#virar{left:14px;bottom:14px;translate:none;width:56px;height:56px;padding:0;justify-content:center}#virar i{display:none}#virar svg{margin:0}
   #estante{grid-template:repeat(5,minmax(0,1fr))/minmax(0,1fr)}
-  #estante>button{--d:min(17vh,36vw);flex-direction:row;padding:0 0 0 12vw;gap:7vw}#estante .aperta{width:min(24vw,14vh)}#estante small{display:none}
+  #estante>button{--d:min(17vh,36vw);flex-direction:row;padding:0 0 0 18vw;gap:7vw}#estante .aperta{width:min(24vw,14vh)}#estante small{display:none}
 }
 @media(max-height:480px){#palco{padding:8px 12px}.redondo{width:44px;height:44px}#ritmo button{height:40px;width:52px}#ritmo svg{width:30px;height:30px}#estante small{display:none}}
 @media(prefers-reduced-motion:reduce){.logo i,#estante .roda{animation:none}#confete{display:none}#botoes .chama{animation:none;transform:translateY(-10%)}}

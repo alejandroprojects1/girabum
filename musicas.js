@@ -1,9 +1,11 @@
-// Os cinco discos. Cada disco é uma volta que se repete.
+// Os dez discos: os cinco primeiros são o lado A, os outros o lado B. Cada disco é uma volta que se repete.
 //
 // n: uma casa por letra. 0 a 4 = botão (do grave ao agudo). Ponto = silêncio (a nota anterior continua soando).
 // ac: o acorde de cada casa, com as letras de ACORDES.
 // tons: nota (número MIDI) de cada botão nesta música.
 // T: segundos por casa [tartaruga e mão, coelho, festa]. Número maior = mais devagar.
+// antes: casas que vêm antes do tempo forte (a música começa um pouco adiantada, como em "Ci-RAN-da").
+// tom: a nota do acorde final, quando não é a do primeiro botão.
 // festa: o que a banda toca no fim. Aqui a música pode ir além do disco e usar notas que não têm botão
 //        (l = lá, s = sol grave). T é opcional em cada parte.
 const ACORDES = {
@@ -34,4 +36,17 @@ const MUSICAS = [
     festa: [{ n: '223443210012211.', ac: 'CCGCCGCGCCGCCGGG' }, { n: '223443210012100.', ac: 'CCGCCGCGCCGCGCCC' }] },
   { nome: 'Não atire o pau no gato', fig: 'gato', n: '321012333.43222.32111...', ac: 'BBBfBfBBBBffffffffBBBBBB', tons: [72, 74, 75, 77, 79], levada: 'samba', T: [.75, .46, .27],
     festa: Array(2).fill({ n: '321012333.43222.32111...', ac: 'BBBfBfBBBBffffffffBBBBBB' }) },
+
+  // ---- lado B ----
+  { nome: 'Quando os santos', fig: 'trompete', n: '.0234...', ac: 'CCCCCCCC', tons: ESCALA, levada: 'marcha', T: [.72, .46, .3],
+    festa: [{ n: '.0234....0234...', ac: 'CCCCCCCCCCCCCCCC' }, { n: '.0234.2.0.2.1...', ac: 'CCCCCCCCCCCCGGGG' }, { n: '.0234....0234...', ac: 'CCCCCCCCCCCCCCCC' }, { n: '..234.2.0.1.0...', ac: 'CCCCCCCCCCGGCCCC' }] },
+  // Borboletinha está no tom de fá: dó ré dó fá fá, dó ré dó mi mi
+  { nome: 'Borboletinha', fig: 'borboleta', n: '010.3.3.010.2.2.', ac: 'FFFFFFFFCCCCCCCC', tons: ESCALA, levada: 'palmas', T: [.6, .4, .25], tom: 77,
+    festa: [...Array(2).fill({ n: '010.3.3.010.2.2.', ac: 'FFFFFFFFCCCCCCCC' }), { n: '010.3...', ac: 'FFFFFFFF' }] },
+  { nome: 'Bate o sino', fig: 'sino', n: '222.222.24012...', ac: 'CCCCCCCCCCCCCCCC', tons: ESCALA, levada: 'baiao', T: [.72, .46, .29],
+    festa: [{ n: '222.222.24012...', ac: 'CCCCCCCCCCCCCCCC' }, { n: '3333322221121.4.', ac: 'FFFFCCCCGGGGGGGG' }, { n: '222.222.24012...', ac: 'CCCCCCCCCCCCCCCC' }, { n: '3333322244310...', ac: 'FFFFCCCCGGGGCCCC' }] },
+  { nome: 'Maria tinha um carneirinho', fig: 'ovelha', n: '2101222.111.244.', ac: 'CCCCCCCCGGGGCCCC', tons: ESCALA, levada: 'palmas', T: [.78, .5, .34],
+    festa: [{ n: '2101222.111.244.', ac: 'CCCCCCCCGGGGCCCC' }, { n: '2101222211210...', ac: 'CCCCCCCCGGGGCCCC' }] },
+  { nome: 'Ciranda, cirandinha', fig: 'anel', n: '40022443214210..', ac: 'CCCCCCCCGGCCGCCC', antes: 1, tons: ESCALA, levada: 'baiao', T: [.72, .46, .29],
+    festa: Array(2).fill({ n: '40022443214210..', ac: 'CCCCCCCCGGCCGCCC' }) },
 ]

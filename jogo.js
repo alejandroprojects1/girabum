@@ -11,9 +11,9 @@ try { Object.assign(cfg, JSON.parse(localStorage.getItem('girabum') || localStor
 const guarda = () => { try { localStorage.setItem('girabum', JSON.stringify(cfg)) } catch {} }
 
 // ---------- telas ----------
-let tela = 'casa', travaAte = 0
+let tela = 'casa', travaAte = 0, lado = 0 // lado: 0 = A, 1 = B
 function vai(t) {
-  tela = document.body.dataset.tela = t; travaAte = performance.now() + 600
+  larga(); tela = document.body.dataset.tela = t; travaAte = performance.now() + 600
   if (t !== 'jogo') { J = null; $('#fim').hidden = true }
   if (t === 'discos') { montaEstante() }
   if (t === 'ajuste') montaAjuste()
@@ -34,16 +34,26 @@ function poeBolas(notas, N) { // desenha as bolinhas de uma volta
 
 const TINTAS = ['#e02a20', '#ffc21a', '#12a354', '#1266e3', '#ff6fae']
 function rotulo(i) { // papel do centro do disco: gomos coloridos, para ver que ele gira
-  const a = CORES[cfg.cores[i]], b = ['#ffc21a', '#e02a20', '#ffc21a', '#ffc21a', '#1266e3'][i], n = 8
+  i %= 5; const a = CORES[cfg.cores[i]], b = ['#ffc21a', '#e02a20', '#ffc21a', '#ffc21a', '#1266e3'][i], n = 8
   return `<circle r="17.200" fill="#fff"/>` + Array.from({ length: n }, (_, k) => { const p = t => `${16.500 * Math.sin(t)} ${-16.500 * Math.cos(t)}`; return `<path d="M0 0L${p(k * 2 * Math.PI / n)}A16.500 16.500 0 0 1 ${p((k + 1) * 2 * Math.PI / n)}z" fill="${k % 2 ? a : b}"/>` }).join('') + `<circle r="12.600" fill="#fff"/>`
 }
 function montaEstante() {
-  $('#estante').innerHTML = MUSICAS.map((m, i) => {
+  $('#estante').innerHTML = MUSICAS.slice(lado * 5, lado * 5 + 5).map((m, i) => {
     const N = m.n.length, g = geo(N)
-    return `<button data-i="${i}" aria-label="${m.nome}" style="--c:${CORES[cfg.cores[i]]};color:${['vermelho', 'verde', 'azul', 'roxo'].includes(cfg.cores[i]) ? '#fff' : '#14161b'}"><span class="capa"><span class="roda"><img src="img/disco.webp" alt=""><svg class="rot" viewBox="-50 -50 100 100">${rotulo(i)}</svg>${notasDe(m.n, m).map(n => `<img class="n" src="img/n_${cfg.cores[n.c]}.webp" alt="" style="--a:${-n.s / N * 360}deg;--b:calc(var(--d)*${Math.min(g.b, .165)})">`).join('')}</span><img class="fig" src="img/f_${m.fig}.webp" alt="">${cfg.feitos[i] ? '<svg class="feito" viewBox="-50 -50 100 100"><path fill="#ffc21a" d="M0-40L11.700-14 40-12 18 6 25 34 0 18-25 34-18 6-40-12-11.700-14z"/></svg>' : ''}</span><img class="aperta" src="${bot(cfg.cores[i], 0)}" alt=""><small>${m.nome}</small></button>`
+    return `<button data-i="${lado * 5 + i}" aria-label="${m.nome}" style="--c:${CORES[cfg.cores[i]]};color:${['vermelho', 'verde', 'azul', 'roxo'].includes(cfg.cores[i]) ? '#fff' : '#14161b'}"><span class="capa"><span class="roda"><img src="img/disco.webp" alt=""><svg class="rot" viewBox="-50 -50 100 100">${rotulo(i)}</svg>${notasDe(m.n, m).map(n => `<img class="n" src="img/n_${cfg.cores[n.c]}.webp" alt="" style="--a:${-n.s / N * 360}deg;--b:calc(var(--d)*${Math.min(g.b, .165)})">`).join('')}</span><img class="fig" src="img/f_${m.fig}.webp" alt="">${cfg.feitos[lado * 5 + i] ? '<svg class="feito" viewBox="-50 -50 100 100"><path fill="#ffc21a" d="M0-40L11.700-14 40-12 18 6 25 34 0 18-25 34-18 6-40-12-11.700-14z"/></svg>' : ''}</span><img class="aperta" src="${bot(cfg.cores[i], 0)}" alt=""><small>${m.nome}</small></button>`
   }).join('')
   $$('#estante>button').forEach(b => b.onclick = () => { Som.liga(); comeca(+b.dataset.i) })
+  $('#virar').dataset.lado = lado; $('#virar').setAttribute('aria-label', 'Virar para o lado ' + 'BA'[lado])
 }
+function vira() { lado = 1 - lado; travaAte = performance.now() + 500; Som.virou(); montaEstante(); reanima($('#estante'), 'virou') }
+// na estante, tocar rápido escolhe o disco e segurar vira para o outro lado; por isso ela só decide quando o botão é solto
+let seguro = null
+function segura(i) {
+  larga(); const b = $$('#estante>button')[i]; b.classList.add('segura')
+  seguro = { i, b, t: setTimeout(() => { larga(); vira() }, 900) }
+}
+function larga() { if (!seguro) return; clearTimeout(seguro.t); seguro.b.classList.remove('segura'); seguro = null }
+function solta(i) { if (seguro && seguro.i === i) { larga(); if (tela === 'discos') comeca(lado * 5 + i) } }
 
 // ---------- personagens (corpo em 3D, rosto desenhado aqui) ----------
 // olhos: [x, y, raio] em % da largura e da altura da imagem; boca: [x, y, meia largura]
@@ -76,7 +86,7 @@ function comeca(i) {
   const m = MUSICAS[i], N = m.n.length, notas = notasDe(m.n, m)
   vai('jogo'); pintaBotoes(); $('#fim').hidden = true
   J = { i, m, N, notas, fase: 'joga', ritmo: cfg.ritmo, usa: new Set(notas.map(n => n.c)), banda: 0, voltas: 0 }
-  $('#campo').style.setProperty('--c', CORES[cfg.cores[i]])
+  lado = i / 5 | 0; $('#campo').style.setProperty('--c', CORES[cfg.cores[i % 5]])
   poeBolas(notas, N)
   $('#rotulo').innerHTML = rotulo(i); $('#figura').src = `img/f_${m.fig}.webp`
   Som.prepara([...new Set([m, ...m.festa].flatMap(p => [...p.ac]).flatMap(a => [...ACORDES[a].b, ...ACORDES[a].a]))])
@@ -112,7 +122,7 @@ function erra() { Som.arranhao(); reanima($('#toca'), 'arranha'); J.opa = .7; J.
 function aperta(i) {
   if (performance.now() < travaAte) return
   if (tela === 'casa') return entra()
-  if (tela === 'discos') { Som.liga(); return comeca(i) }
+  if (tela === 'discos') { Som.liga(); return segura(i) }
   if (tela === 'ajuste') return acendeTeste(i)
   if (!J) return
   if (J.fase === 'fim') { const b = $(`#fim [data-b="${i}"]`); return b ? b.click() : Som.boing() }
@@ -166,7 +176,7 @@ function comecaFesta() {
     for (const n of notas) sons.push([t + n.s * T, x => { Som.nota(n.tom, x, .5, n.dura * T); Som.nota(n.tom + 12, x, .1) }])
     t += N * T
   }
-  const a = J.m.festa.at(-1).ac.at(-1); sons.push([t, x => Som.final(ACORDES[a], J.m.tons[0], x)])
+  const a = J.m.festa.at(-1).ac.at(-1); sons.push([t, x => Som.final(ACORDES[a], J.m.tom || J.m.tons[0], x)])
   teclasTela.forEach(b => b.classList.remove('fora')) // na festa todos os botões podem tocar
   J.fase = 'festa'; J.festa = { t: -.6, fim: t, sons: sons.sort((a, b) => a[0] - b[0]), i: 0, partes, k: -1, v: 0 }
 }
@@ -181,7 +191,7 @@ function passoFesta(dt) {
 }
 function fim() {
   J.fase = 'fim'; travaAte = performance.now() + 900
-  const prox = (J.i + 1) % MUSICAS.length, r2 = Math.min(2, J.ritmo + 1), ic = ['espera', 'devagar', 'rapido']
+  const r2 = Math.min(2, J.ritmo + 1), ic = ['espera', 'devagar', 'rapido']
   const op = J.ritmo < 2 ? [[0, 'denovo', 'De novo', 0], [2, ic[r2], 'Mais rápido', 1], [4, 'discos', 'Outro disco', 2]] : [[0, 'denovo', 'De novo', 0], [4, 'discos', 'Outro disco', 2]]
   const f = $('#fim'); f.style.gridTemplateColumns = `repeat(${op.length},minmax(0,1fr))`
   f.innerHTML = op.map(([b, i, n, a]) => `<button data-b="${b}" data-a="${a}" aria-label="${n}"><span class="ic"><svg class="${a === 1 ? 'solido' : ''}"><use href="#i-${i}"/></svg></span><img src="${bot(cfg.cores[b], 0)}" alt=""></button>`).join('')
@@ -197,7 +207,7 @@ function confete() {
 // ---------- acompanhamento: cada casa do disco tem duas metades ----------
 function banda(h, t, acorde, T = J.T, b = J.banda) {
   if (h < 0) { if (!(h & 1) && J.ritmo) Som.tique(t, true); return }
-  const s = (h >> 1) % J.N, ac = ACORDES[acorde || J.m.ac[s]], L = LEVADAS[J.m.levada]
+  const s = (h >> 1) % J.N, ac = ACORDES[acorde || J.m.ac[s]], L = LEVADAS[J.m.levada]; h += 32 - 2 * (J.m.antes || 0)
   if (!b) { if (!(h & 1) && J.ritmo) Som.tique(t, s % 4 === 0); return }
   const f = k => { const c = L[k][h % L[k].length]; return c === '.' ? 0 : c > 0 ? c / 9 : c }; let v
   if (v = f('pan')) Som.pandeiro(t, v)
@@ -267,9 +277,11 @@ addEventListener('keydown', e => {
   Som.liga()
   if (aprende) { if (e.code === 'Escape') return paraDeAprender(); if (!['Tab', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); aprendeu('teclas', e.code) } return }
   if (e.code === 'Escape') return vai(tela === 'jogo' ? 'discos' : 'casa')
-  let i = cfg.teclas[e.code]; if (i === undefined) { const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); i = n ? n[1] - 1 : LETRAS.indexOf(e.code) }
-  if (i >= 0) { e.preventDefault(); aperta(i) }
+  const i = qualTecla(e.code); if (i >= 0) { e.preventDefault(); aperta(i) }
 })
+addEventListener('keyup', e => { const i = qualTecla(e.code); if (i >= 0) solta(i) })
+addEventListener('blur', () => larga())
+function qualTecla(k) { if (k in cfg.teclas) return cfg.teclas[k]; const n = /^(?:Digit|Numpad)([1-5])$/.exec(k); return n ? n[1] - 1 : LETRAS.indexOf(k) }
 addEventListener('pointerdown', () => Som.liga())
 
 // ---------- controle USB (Gamepad API) ----------
@@ -282,7 +294,7 @@ function lePads() {
     nome = nome || g.id || 'controle'
     g.buttons.forEach((b, k) => {
       const c = g.index + ':' + k, on = b.pressed || b.value > .5
-      if (on && !solto[c]) apertouPad(k); solto[c] = on
+      if (on && !solto[c]) apertouPad(k); else if (!on && solto[c]) solta(qualFio(k)); solto[c] = on
     })
   }
   if (nome !== achouPad) { achouPad = nome; if (tela === 'ajuste') estado() }
@@ -290,9 +302,9 @@ function lePads() {
 function apertouPad(k) {
   Som.liga(); setTimeout(verSom, 400)
   if (aprende) return aprendeu('pad', k)
-  const i = k in cfg.pad ? cfg.pad[k] : Object.keys(cfg.pad).length ? -1 : k < 5 ? k : -1
-  if (i >= 0) aperta(i)
+  const i = qualFio(k); if (i >= 0) aperta(i)
 }
+function qualFio(k) { return k in cfg.pad ? cfg.pad[k] : Object.keys(cfg.pad).length ? -1 : k < 5 ? k : -1 }
 setInterval(lePads, 5)
 // alguns navegadores só soltam o som depois de um clique ou tecla
 const verSom = () => { $('#semsom').hidden = cfg.mudo || Som.pronto() }
@@ -340,7 +352,7 @@ $('#padrao').onclick = () => { const f = cfg.feitos; cfg = padrao(); cfg.feitos 
 
 // ---------- botões de navegação ----------
 function entra() { Som.liga(); vai('discos'); Som.chegou(60) }
-$('#jogar').onclick = entra
+$('#jogar').onclick = entra; $('#virar').onclick = () => { Som.liga(); vira() }
 $$('.b-casa').forEach(b => b.onclick = () => vai('casa')); $('.b-discos').onclick = () => vai('discos'); $('.b-controle').onclick = () => vai('ajuste')
 $$('#ritmo button').forEach(b => b.onclick = () => { cfg.ritmo = +b.dataset.r; guarda(); if (J) { if (J.fase === 'fim' || J.fase === 'festa' || J.fase === 'espera-festa') comeca(J.i); else zera() } b.blur() })
 const pintaSom = () => { $$('.b-som use').forEach(u => u.setAttribute('href', cfg.mudo ? '#i-mudo' : '#i-som')); Som.mudo(cfg.mudo) }

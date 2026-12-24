@@ -81,6 +81,7 @@ const Som = (() => {
       lp.connect(g).connect(saida)
       for (const m of notas) for (const c of [-6, 6]) osc('sawtooth', hz(m) * 2 ** (c / 1200), t, dur, lp)
     },
+    virou() { const t = agora(), f = chiado(t, .3, 'bandpass', 500, 1.5, .3); f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + .25); S.nota(79, t + .22, .25) },
     final(ac, tom, t) { // tcham!
       S.zabumba(t, 1); S.caixa(t, 1); chiado(t, 1.3, 'highpass', 5200, .5, .2)
       S.violao([ac.b[0], ...ac.a], t, .5); S.sanfona(ac.a.slice(0, 3), t, 1.6, .045); S.nota(tom, t, .5, 1.6); S.nota(tom + 12, t, .3)

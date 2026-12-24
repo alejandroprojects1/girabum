@@ -236,6 +236,49 @@ def fig_gato(p):
         for k in (-1, 0, 1): tubo([(s*.4, -.8, .76+k*.03), (s*1.15, -.78, .8+k*.16)], .016, t, p)
     bola((0, -.93, .9), .09, r, p, (1.3, .7, .9))
 
+def fig_sino(p):
+    o = mat('#ffc21a', .2, .15, .8, .08); torno([(1.12, .3), (1.16, .36), (1.1, .46), (.9, .72), (.76, 1.1), (.7, 1.45), (.55, 1.72), (.3, 1.86), (.001, 1.9)], o, p, 96, 60)
+    torno([(1.13, .4), (1.19, .44), (1.13, .5)], mat('#e8960c', .25, .1, .6), p, 96); bola((0, 0, .24), .24, mat('#c9780a', .3), p)
+    r = mat('#e02a20', .3, 0, .6)
+    for k in (-1, 1): bola((k*.42, -.35, 1.98), .36, r, p, (1.15, .5, .75)).rotation_euler = (0, -k*.35, 0)
+    bola((0, -.5, 1.93), .19, r, p)
+def fig_borboleta(p):
+    g = frente(p, .1, 1.1)
+    for k in (-1, 1):
+        for cx, cy, rx, ry, a, c, d in ((.72, .42, .72, .58, .5, '#ff7a14', '#ffc21a'), (.56, -.52, .5, .46, -.6, '#ff6fae', '#ffffff')):
+            for e, z, h, co in ((1, 0, .14, c), (.5, .13, .06, d)):
+                P = [(cx+e*(rx*cos(t)*cos(a)-ry*sin(t)*sin(a)), cy+e*(rx*cos(t)*sin(a)+ry*sin(t)*cos(a))) for t in [2*pi*i/64 for i in range(64)]]
+                chapa([(k*x, y) for x, y in P][::k], h, mat(co, .3, 0, .5), g, z, .04)
+    t = mat('#7443d8', .3, 0, .5); bola((0, -.18, .95), .2, t, p, (1, 1, 3.4)); bola((0, -.24, 1.72), .3, t, p); w = mat('#ffffff', .3); n = mat('#14161b', .3)
+    for k in (-1, 1):
+        tubo([(k*.1, -.24, 1.95), (k*.2, -.24, 2.15), (k*.38, -.24, 2.25)], .035, t, p); bola((k*.38, -.24, 2.25), .075, t, p)
+        bola((k*.12, -.48, 1.77), .1, w, p, (1, .5, 1.1)); bola((k*.11, -.53, 1.76), .055, n, p, (1, .5, 1.2))
+def fig_ovelha(p):
+    w = mat('#ffffff', .7, 0, 0); f = mat('#ffd9b8', .45, 0, .2); n = mat('#14161b', .3, 0, .5)
+    bola((0, .1, 1.15), .95, w, p, (1, .7, .9))
+    for i in range(11): a = 2*pi*i/11; bola((.92*cos(a), .05, 1.15+.82*sin(a)), .34, w, p)
+    bola((0, -.55, 1.0), .62, f, p, (.95, .6, 1.05))
+    for x, z in ((-.35, 1.62), (0, 1.75), (.35, 1.62)): bola((x, -.6, z), .28, w, p)
+    for k in (-1, 1):
+        bola((k*.72, -.5, 1.22), .26, f, p, (1.3, .5, .65)).rotation_euler = (0, k*.35, 0); bola((k*.24, -.91, 1.1), .1, n, p, (1, .5, 1.3)); bola((k*.36, -.86, .85), .1, mat('#ff9fb8', .5), p, (1, .3, .7))
+    bola((0, -.95, .88), .08, mat('#e0607e', .4), p, (1.4, .6, .9)); tubo([(.17*cos(a), -.9, .78+.12*sin(a)) for a in [pi*(1.05+.9*i/14) for i in range(15)]], .025, n, p)
+def fig_anel(p):
+    tubo([(.78*cos(a), 0, .85+.78*sin(a)) for a in [2*pi*i/96 for i in range(96)]], .15, mat('#ffc21a', .18, .35, .8, .06), p, True)
+    torno([(.2, 1.6), (.34, 1.74), (.34, 1.8), (.2, 1.8)], mat('#e8a210', .2, .4, .6), p, 48); n = 8; az = [(.05, 1.62), (.62, 2.06), (.42, 2.32)]
+    c = ['#4fb4f0', '#1266e3', '#8fd3ff', '#2f86f5']
+    for j in range(2):
+        for k in range(n):
+            a, b = 2*pi*(k+.2)/n, 2*pi*(k+1.2)/n; malha([(r*cos(t), r*sin(t), z) for r, z in az[j:j+2] for t in (a, b)], [(0, 1, 3, 2)], mat(c[(k+j) % 4], .1, 0, .9, .1), p, 5)
+    malha([(.42*cos(2*pi*(k+.2)/n), .42*sin(2*pi*(k+.2)/n), 2.32) for k in range(n)], [tuple(range(n))], mat('#d5efff', .1, 0, .9), p, 5)
+def fig_trompete(p):
+    o = mat('#ffc21a', .18, .3, .8, .06); q = vazio((0, 0, 1.1), (0, -.22, 0), p)
+    tubo([(-1.25, 0, .2), (.75, 0, .2)], .085, o, q); c = vazio((.35, 0, .2), (0, pi/2, 0), q)
+    torno([(.085, 0), (.1, .3), (.16, .55), (.3, .76), (.58, .95), (.62, .97), (.6, .93), (.3, .7), (.05, .4)], o, c, 96, 70)
+    tubo([(.45, 0, .2)]+[(.45+.32*sin(a), 0, -.12+.32*cos(a)) for a in [pi*i/20 for i in range(21)]]+[(-.6+.32*-sin(a), 0, -.12-.32*cos(a)) for a in [pi*i/20 for i in range(21)]], .08, o, q)
+    torno([(.06, 0), (.17, .16), (.17, .2), (.08, .2)], mat('#e9edf2', .2, .6), vazio((-1.22, 0, .2), (0, -pi/2, 0), q), 48)
+    for i, k in enumerate(('#e02a20', '#1266e3', '#12a354')):
+        v = vazio((-.38+i*.3, -.05, -.42), (0, 0, 0), q); torno([(.12, 0), (.12, .8), (.05, .84), (.05, 1.0)], o, v, 40); torno([(.11, 1.0), (.11, 1.07), (.001, 1.09)], mat(k, .3, 0, .5), v, 40)
+
 # ---------- luz, camera e saida ----------
 def luz(loc, tgt, size, pw, col=(1, 1, 1)):
     l = bpy.data.lights.new('a', 'AREA'); l.size = size; l.energy = pw; l.color = col; o = add(bpy.data.objects.new('a', l)); o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
@@ -288,5 +331,5 @@ T['juca'] = lambda: T_perso(juca, 'juca', 2.05, 4.5, 540, 640)
 T['pandeiro'] = lambda: T_perso(pandeiro, 'pandeiro', 1.42, 3.1, 460, 460); T['zabumba'] = lambda: T_perso(zabumba, 'zabumba', 1.5, 3.35, 480, 520)
 T['violao'] = lambda: T_perso(violao, 'violao', 2.1, 4.6, 400, 640); T['sanfona'] = lambda: T_perso(sanfona, 'sanfona', 1.32, 3.0, 560, 460)
 T['braco'] = T_braco; T['disco'] = T_disco; T['agulha'] = T_agulha; T['capa'] = T_capa
-for n, f in dict(balao=fig_balao, maca=fig_maca, chapeu=fig_chapeu, sol=fig_sol, gato=fig_gato).items(): T['f_'+n] = lambda n=n, f=f: T_fig(f, n)
+for n, f in dict(balao=fig_balao, maca=fig_maca, chapeu=fig_chapeu, sol=fig_sol, gato=fig_gato, sino=fig_sino, borboleta=fig_borboleta, ovelha=fig_ovelha, anel=fig_anel, trompete=fig_trompete).items(): T['f_'+n] = lambda n=n, f=f: T_fig(f, n)
 for n in (T if WHICH == 'todas' else WHICH.split(',')): zera(); MARCAS.clear(); T[n](); print('ok', n, flush=True)

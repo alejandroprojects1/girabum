@@ -32,6 +32,10 @@ const clica = async (p, k) => { await p.evaluate(k => { pad[k] = true }, k); awa
       ok(await p.evaluate(() => Girabum.J.banda) === 4 && await p.evaluate(() => Girabum.J.voltas) === 5, 'espera: cinco voltas certas completam a banda')
       await p.waitForFunction(() => Girabum.J.fase === 'fim', null, { timeout: 20000 }); ok(true, 'a festa toca e chega ao fim')
       await p.waitForTimeout(1000); await clica(p, fios[4]); await p.waitForTimeout(200); ok(await p.evaluate(() => Girabum.tela) === 'discos', 'rosa volta para os discos')
+      const lado = () => p.evaluate(() => document.querySelector('#virar').dataset.lado); await p.waitForTimeout(700)
+      await p.evaluate(k => { pad[k] = true }, fios[1]); await p.waitForTimeout(1100); ok(await lado() === '1', 'segurar um botão do controle vira para o lado B')
+      await p.evaluate(k => { pad[k] = false }, fios[1]); await p.waitForTimeout(600); ok(await p.evaluate(() => Girabum.tela) === 'discos', 'soltar depois de virar não abre disco')
+      await clica(p, fios[4]); await p.waitForTimeout(200); ok(await p.evaluate(() => Girabum.J.m.nome) === 'Ciranda, cirandinha', 'toque rápido abre o disco do lado B')
       ok(!p.erros.length, 'sem erros de código (controle) ' + p.erros)
     })(),
     (async () => { // erro no modo espera
