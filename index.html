@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Girabum</title>
+<meta name="claude:search" content="Jogo musical infantil em português. Um disco de vinil gira na tela com botões coloridos; a criança aperta a cor que passa pela agulha e a música toca. A cada volta certa entra mais um instrumento da banda do Juca, uma jukebox com olhos grandes. Funciona com teclado, toque e controle de fliperama USB de cinco botões. Visual claro, colorido, em 3D. Jogo de ritmo parecido com Guitar Hero.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-tela="casa">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500v-13L7.5 9.500zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a7.8 7.8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+  <symbol id="i-cheia" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-controle" viewBox="0 0 24 24"><path d="M3 9.500h18v9H3zM7.5 14h.01M12 14h.01M16.5 14h.01M12 9.500V5"/></symbol>
+  <symbol id="i-volta" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-denovo" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.100M19.5 3.500v4.500H15"/></symbol>
+  <symbol id="i-discos" viewBox="0 0 24 24"><path d="M12 3.500a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 9.500a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+  <!-- ritmo: mão espera, tartaruga devagar, coelho rápido -->
+  <symbol id="i-espera" viewBox="0 0 48 48"><g fill="currentColor"><rect x="13" y="10" width="6" height="22" rx="3"/><rect x="20" y="5" width="6" height="24" rx="3"/><rect x="27" y="8" width="6" height="22" rx="3"/><rect x="34" y="14" width="5.5" height="18" rx="2.750"/><path d="M13 24h26.500v6c0 8-5.5 13.5-13 13.5-6.5 0-9.5-3-12.5-7.500L7.5 27.500c-1.8-3 2-5.5 4.3-3z"/></g></symbol>
+  <symbol id="i-devagar" viewBox="0 0 48 48"><g fill="currentColor"><path d="M7 31C7 19 14 12 22.5 12S38 19 38 31z"/><path d="M36 20.500c0-4 2.6-6.5 5.5-6.500s5 2.3 5 5.300c0 4-3.5 5.2-5 7.2-1 1.5-1 7.5-5.5 7.500z"/><rect x="10" y="29" width="8" height="10" rx="3.5"/><rect x="27" y="29" width="8" height="10" rx="3.5"/><path d="M8 31l-5.5 3.500L10 35z"/></g><circle cx="42.5" cy="18.7" r="1.5" fill="#fff"/><path d="M15 25l4-6h7l4 6-4 5h-7z" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+  <symbol id="i-rapido" viewBox="0 0 48 48"><g fill="currentColor"><ellipse cx="17.5" cy="14" rx="4.6" ry="12" transform="rotate(-9 17.5 14)"/><ellipse cx="30.5" cy="14" rx="4.6" ry="12" transform="rotate(9 30.5 14)"/><ellipse cx="24" cy="32" rx="14" ry="12.5"/></g><circle cx="18.5" cy="30" r="2" fill="#fff"/><circle cx="29.5" cy="30" r="2" fill="#fff"/><path d="M21.5 35.500h5L24 38.500z" fill="#fff"/></symbol>
+</defs></svg>
+
+<main id="casa" class="tela">
+  <header>
+    <span class="logo" role="img" aria-label="Girabum">G<b>ı<i></i></b>rabum</span>
+    <span class="cantos">
+      <button class="redondo b-controle" aria-label="Ajustar o controle"><svg><use href="#i-controle"/></svg></button>
+      <button class="redondo b-cheia" aria-label="Tela cheia"><svg><use href="#i-cheia"/></svg></button>
+      <button class="redondo b-som" aria-label="Som"><svg><use href="#i-som"/></svg></button>
+    </span>
+  </header>
+  <div class="chamada">
+    <h1>Aperte a cor. Monte a banda.</h1>
+    <button id="jogar"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l13-7.500z"/></svg>Jogar</button>
+    <p>Teclas 1 a 5, toque na tela ou controle USB</p>
+  </div>
+  <img id="capa" src="img/capa.webp" alt="Juca, a jukebox, com sua banda, um disco de vinil e cinco botões coloridos" width="1700" height="1180">
+</main>
+
+<main id="discos" class="tela">
+  <header>
+    <button class="redondo b-casa" aria-label="Voltar"><svg><use href="#i-volta"/></svg></button>
+    <span class="cantos"><button class="redondo b-som" aria-label="Som"><svg><use href="#i-som"/></svg></button></span>
+  </header>
+  <div id="estante"></div>
+</main>
+
+<main id="jogo" class="tela">
+  <section id="palco">
+    <header>
+      <button class="redondo b-discos" aria-label="Voltar aos discos"><svg><use href="#i-volta"/></svg></button>
+      <div id="ritmo" role="radiogroup" aria-label="Ritmo do disco">
+        <button role="radio" data-r="0" aria-label="O disco espera"><svg><use href="#i-espera"/></svg></button>
+        <button role="radio" data-r="1" aria-label="Gira devagar"><svg><use href="#i-devagar"/></svg></button>
+        <button role="radio" data-r="2" aria-label="Gira rápido"><svg><use href="#i-rapido"/></svg></button>
+      </div>
+      <button class="redondo b-som" aria-label="Som"><svg><use href="#i-som"/></svg></button>
+    </header>
+    <div id="banda"></div>
+    <div id="botoes"></div>
+  </section>
+  <section id="campo">
+    <div id="toca">
+      <img class="vinil" src="img/disco.webp" alt="">
+      <div id="giro"><svg id="rotulo" viewBox="-50 -50 100 100"></svg><div id="bolas"></div></div>
+      <div class="brilho"></div>
+      <img id="figura" alt="">
+      <div id="mira"></div>
+      <img id="agulha" src="img/agulha.webp" alt="">
+    </div>
+  </section>
+  <div id="fim" hidden></div>
+</main>
+
+<main id="ajuste" class="tela">
+  <header>
+    <button class="redondo b-casa" aria-label="Voltar"><svg><use href="#i-volta"/></svg></button>
+    <h2>Controle</h2>
+  </header>
+  <div class="passos">
+    <section>
+      <h3>1. Cores</h3>
+      <p id="dica-cores"></p>
+      <div id="nove"></div>
+    </section>
+    <section>
+      <h3>2. Fios</h3>
+      <p id="estado"></p>
+      <div id="cinco"></div>
+      <div id="ligar">
+        <button id="comecar" class="cheio">Ensinar os botões</button>
+        <button id="padrao" class="vazio">Voltar ao padrão</button>
+      </div>
+      <div id="pedido" hidden aria-live="polite"><img alt=""><div><b></b><button id="pular" class="vazio">Pular</button><button id="parar" class="vazio">Parar</button></div></div>
+    </section>
+  </div>
+</main>
+
+<button id="semsom" hidden><svg><use href="#i-som"/></svg><span>Clique uma vez na tela para ligar o som</span></button>
+<div id="confete" aria-hidden="true"></div>
+
+<script src="som.js"></script>
+<script src="musicas.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
