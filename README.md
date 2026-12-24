@@ -7,6 +7,7 @@ Jogo musical para o 1º ano. Um disco gira na tela, a criança aperta a cor que 
 - `som.js`: todos os sons, gerados no navegador.
 - `img/`: imagens 3D feitas para este jogo. `ferramentas/cena.py` refaz (Blender, módulo `bpy`) e `ferramentas/web.py` converte.
 - `testes/jogo.test.js`: joga sozinho com um controle simulado (Playwright).
+- `testes/falhas.test.js`: falhas já corrigidas, para não voltarem.
 - `fontes/`: Gabarito, licença SIL Open Font License.
 
 ## Músicas

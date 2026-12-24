@@ -78,7 +78,7 @@ h1{font:800 clamp(38px,4.7vw,76px)/1.02 Gabarito,sans-serif;letter-spacing:-.025
 @keyframes entra{0%{translate:0 -60%;scale:.3}55%{translate:0 0;scale:1.18 .86}100%{scale:1}}
 .sai{animation:sai .5s}
 @keyframes sai{40%{scale:1.1 .8}}
-.perso>img.braco{position:absolute;max-width:none;width:43.4%;top:56.7%;transform-origin:13.6% 61.4%;margin-top:-35.53%}
+.perso>img.braco{position:absolute;max-width:none;width:43.4%;top:56.7%;transform-origin:13.6% 61.4%;will-change:transform;margin-top:-35.53%}
 .braco.d{left:81.5%}.braco.e{left:7%;scale:-1 1}
 #botoes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 2%;padding:0 1%;max-width:calc(100vh*.98);width:100%;justify-self:center}
 #botoes button{position:relative;touch-action:none}
@@ -96,11 +96,12 @@ h1{font:800 clamp(38px,4.7vw,76px)/1.02 Gabarito,sans-serif;letter-spacing:-.025
 #toca.arranha{animation:arranha .36s}
 @keyframes arranha{20%{rotate:-7deg}45%{rotate:5deg}70%{rotate:-3deg}}
 .brilho{border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 4%,#ffffff2e 9%,#fff0 15% 53%,#ffffff24 59%,#fff0 66%);-webkit-mask:radial-gradient(#0000 35%,#000 35.5% 70%);mask:radial-gradient(circle closest-side,#0000 35%,#000 36%)}
-#rotulo{position:absolute}
+#giro{isolation:isolate}
+#rotulo{position:absolute;will-change:transform}
 #figura{width:29%;left:35.5%;top:35.5%}
 #bolas{position:absolute;inset:0}
-#bolas img{position:absolute;width:var(--b);left:calc(50% - var(--b)/2);top:calc(50% - var(--b)/2);transition:opacity .2s;transform:rotate(var(--a)) translateY(calc(var(--D)*var(--r)*-1)) rotate(calc(-1*var(--a) - var(--giro))) scale(var(--z,1))}
-#bolas .alvo{--z:1.2;z-index:2}
+#bolas img{position:absolute;width:var(--b);left:calc(50% - var(--b)/2);top:calc(50% - var(--b)/2);transition:opacity .2s;will-change:transform}
+#bolas .alvo{z-index:2}
 #bolas .foi{opacity:.22}
 #bolas .perdeu{opacity:.3;filter:grayscale(1)}
 #mira{width:calc(var(--b)*1.28);height:calc(var(--b)*1.28);left:calc(50% - var(--b)*.64);top:calc(50% - var(--D)*var(--r) - var(--b)*.64);border-radius:50%;box-shadow:0 0 0 calc(var(--D)*.012) #fff}
@@ -158,7 +159,7 @@ button.cheio{background:var(--azul);color:#fff}.vazio{box-shadow:inset 0 0 0 2px
   .chamada{padding:5vh 0 0}#capa{justify-self:center;max-height:52vh;max-width:100%}
   #jogo{--D:min(86vw,49vh);grid-template:54% 46%/minmax(0,1fr)}
   #campo{grid-row:1}#palco{grid-row:2;padding:10px 12px;gap:4px}
-  #fim{inset:54% 0 0}#fim .ic{width:min(22vw,17vh)}
+  #fim{inset:54% 0 0;padding:66px 3% 8px}#fim button{gap:1.5vh}#fim .ic{width:min(20vw,13vh)}
   .passos{grid-template-columns:minmax(0,1fr)}
   #discos .b-som{display:none}#virar{left:14px;bottom:14px;translate:none;width:56px;height:56px;padding:0;justify-content:center}#virar i{display:none}#virar svg{margin:0}
   #estante{grid-template:repeat(5,minmax(0,1fr))/minmax(0,1fr)}

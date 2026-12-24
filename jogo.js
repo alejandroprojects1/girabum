@@ -8,16 +8,35 @@ const LETRAS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'], calmo = matchMedia('(pr
 const padrao = () => ({ cores: ['vermelho', 'amarelo', 'verde', 'azul', 'rosa'], pad: {}, teclas: {}, ritmo: 0, mudo: false, feitos: {} })
 let cfg = padrao()
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('girabum') || localStorage.getItem('girou') || '{}')) } catch {}
+{ // dados guardados estragados não podem travar o jogo
+  const p = padrao(), fios = o => o && typeof o === 'object' && Object.values(o).every(v => v >= 0 && v < 5)
+  if (!Array.isArray(cfg.cores) || new Set(cfg.cores).size !== 5 || cfg.cores.length !== 5 || !cfg.cores.every(c => c in CORES)) cfg.cores = p.cores
+  for (const k of ['pad', 'teclas']) if (!fios(cfg[k])) cfg[k] = p[k]
+  if (![0, 1, 2].includes(cfg.ritmo)) cfg.ritmo = 0
+  if (!cfg.feitos || typeof cfg.feitos !== 'object') cfg.feitos = p.feitos
+}
 const guarda = () => { try { localStorage.setItem('girabum', JSON.stringify(cfg)) } catch {} }
 
 // ---------- telas ----------
 let tela = 'casa', travaAte = 0, lado = 0 // lado: 0 = A, 1 = B
 function vai(t) {
   larga(); tela = document.body.dataset.tela = t; travaAte = performance.now() + 600
-  if (t !== 'jogo') { J = null; $('#conta').hidden = true; $('#fim').hidden = true }
+  if (aprende) paraDeAprender() // sair no meio do ajuste não pode deixar os botões presos nele
+  acorda()
+  if (t !== 'jogo') { J = null; $('#confete').innerHTML = ''; $('#conta').hidden = true; $('#fim').hidden = true }
   if (t === 'discos') { montaEstante() }
   if (t === 'ajuste') montaAjuste()
 }
+// no jogo só com o controle, o computador acha que ninguém mexe nele: pede para a tela não apagar
+let vigia = null
+async function acorda() {
+  if (!navigator.wakeLock) return
+  try {
+    if (tela !== 'jogo') { const v = vigia; vigia = null; if (v) await v.release() }
+    else if (!document.hidden && (!vigia || vigia.released)) { vigia = await navigator.wakeLock.request('screen'); if (tela !== 'jogo') acorda() }
+  } catch {}
+}
+document.addEventListener('visibilitychange', acorda)
 const bot = (c, on) => `img/b${on ? 1 : 0}_${c}.webp`, par = c => `<img src="${bot(c, 0)}" alt="" draggable="false"><img src="${bot(c, 1)}" alt="" draggable="false">`
 const geo = N => { let r = .4, b; for (let i = 0; i < 9; i++) { b = Math.min(.205, 2 * Math.PI * r / N * .96); r = .488 - b * .62 } return { r, b } }
 // casas de uma volta: s = casa, c = botão (ou nada, se a nota não tem botão), tom = nota, dura = casas até a próxima
@@ -28,10 +47,19 @@ const notasDe = (n, m) => {
 const corNota = c => c === null ? Object.keys(CORES).reverse().find(x => !cfg.cores.includes(x)) : cfg.cores[c]
 function poeBolas(notas, N) { // desenha as bolinhas de uma volta
   const g = geo(N), t = $('#toca'); t.style.setProperty('--r', g.r); t.style.setProperty('--b', `calc(var(--D)*${g.b})`)
-  $('#bolas').innerHTML = notas.map(n => `<img src="img/n_${corNota(n.c)}.webp" alt="" style="--a:${-n.s / N * 360}deg">`).join('')
-  notas.forEach((n, k) => n.el = $('#bolas').children[k])
+  $('#bolas').innerHTML = notas.map(n => `<img src="img/n_${corNota(n.c)}.webp" alt="">`).join('')
+  notas.forEach((n, k) => { n.el = $('#bolas').children[k]; n.ang = n.s / N * 2 * Math.PI; n.raio = g.r / g.b * 100 })
+  visto = null
+}
+// cada bolinha anda pelo disco sem girar; o navegador só move as imagens já prontas, sem desenhar de novo
+let visto = null
+function giraDisco() {
+  if (J.pos === visto) return
+  visto = J.pos; const volta = J.pos / J.N * 2 * Math.PI; rotuloEl.style.transform = `rotate(${volta}rad)`
+  for (const n of J.notas) { const a = volta - n.ang; n.el.style.transform = `translate(${n.raio * Math.sin(a)}%,${-n.raio * Math.cos(a)}%) scale(${n.z || 1})` }
 }
 
+const rotuloEl = $('#rotulo'), miraEl = $('#mira')
 const TINTAS = ['#e02a20', '#ffc21a', '#12a354', '#1266e3', '#ff6fae']
 function rotulo(i) { // papel do centro do disco: gomos coloridos, para ver que ele gira
   i %= 5; const a = CORES[cfg.cores[i]], b = ['#ffc21a', '#e02a20', '#ffc21a', '#ffc21a', '#1266e3'][i], n = 8
@@ -45,7 +73,7 @@ function montaEstante() {
   $$('#estante>button').forEach(b => b.onclick = () => { Som.liga(); comeca(+b.dataset.i) })
   $('#virar').dataset.lado = lado; $('#virar').setAttribute('aria-label', 'Virar para o lado ' + 'BA'[lado])
 }
-function vira() { lado = 1 - lado; travaAte = performance.now() + 500; Som.virou(); montaEstante(); reanima($('#estante'), 'virou') }
+function vira() { larga(); lado = 1 - lado; travaAte = performance.now() + 500; Som.virou(); montaEstante(); reanima($('#estante'), 'virou') }
 // na estante, tocar rápido escolhe o disco e segurar vira para o outro lado; por isso ela só decide quando o botão é solto
 let seguro = null
 function segura(i) {
@@ -81,7 +109,7 @@ teclasTela.forEach((b, i) => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); Som.liga(); aperta(i) })
   b.addEventListener('click', e => { if (e.detail === 0) aperta(i) })
 })
-function pintaBotoes() { teclasTela.forEach((b, i) => { b.innerHTML = par(cfg.cores[i]); b.setAttribute('aria-label', cfg.cores[i]) }) }
+function pintaBotoes() { teclasTela.forEach((b, i) => { if (b.cor === cfg.cores[i]) return; b.cor = cfg.cores[i]; b.innerHTML = par(cfg.cores[i]); b.setAttribute('aria-label', cfg.cores[i]) }) }
 
 function comeca(i) {
   const m = MUSICAS[i], N = m.n.length, notas = notasDe(m.n, m)
@@ -89,7 +117,7 @@ function comeca(i) {
   J = { i, m, N, notas, fase: 'joga', ritmo: cfg.ritmo, usa: new Set(notas.map(n => n.c)), banda: 0, voltas: 0 }
   lado = i / 5 | 0; $('#campo').style.setProperty('--c', CORES[cfg.cores[i % 5]])
   poeBolas(notas, N)
-  $('#rotulo').innerHTML = rotulo(i); $('#figura').src = `img/f_${m.fig}.webp`
+  rotuloEl.innerHTML = rotulo(i); $('#figura').src = `img/f_${m.fig}.webp`
   Som.prepara([...new Set([m, ...m.festa].flatMap(p => [...p.ac]).flatMap(a => [...ACORDES[a].b, ...ACORDES[a].a]))])
   teclasTela.forEach((b, k) => { b.classList.toggle('fora', !J.usa.has(k)); b.classList.remove('on', 'chama') })
   for (const [n] of BANDA) { el[n].p.className = 'perso espera' } for (const n in PERSOS) cara(n, 'feliz')
@@ -101,7 +129,7 @@ function zera() { // começa a contagem de voltas do ritmo atual
   J.pos = J.ritmo ? -Math.max(1, 1 / J.T) : -.9 // depois do "Começar!", a primeira bolinha leva perto de 1 segundo para chegar
   J.notas.forEach(n => { n.st = 0; n.vale = 0; n.el.className = '' })
   J.fase = 'conta'; J.relogio = 0; J.numero = -1; marca()
-  $$('#ritmo button').forEach(b => { const s = +b.dataset.r === cfg.ritmo; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 })
+  $$('#ritmo button').forEach(b => { const s = +b.dataset.r === cfg.ritmo; b.setAttribute('aria-checked', s) })
 }
 const CONTA = ['3', '2', '1', 'Começar!'], PASSO = .85 // segundos por número
 function contagem(dt) {
@@ -116,15 +144,15 @@ function contagem(dt) {
 const tolera = () => Math.min(.42 / J.T, .8) // em casas do disco: até 0,42 s antes ou depois
 const alvo = () => J.volta * J.N + J.notas[J.idx].s
 function marca() { // destaca a bolinha da vez
-  J.notas.forEach((n, k) => n.el.classList.toggle('alvo', J.fase === 'joga' && !J.ritmo && k === J.idx))
-  $('#mira').style.setProperty('--brilha', '#fff'); teclasTela.forEach(b => b.classList.remove('chama')); J.parado = 0
+  J.notas.forEach((n, k) => { const a = J.fase === 'joga' && !J.ritmo && k === J.idx; n.z = a ? 1.2 : 1; n.el.classList.toggle('alvo', a) }); visto = null
+  miraEl.style.setProperty('--brilha', '#fff'); teclasTela.forEach(b => b.classList.remove('chama')); J.parado = 0
 }
 function acende(i, ms = 150) { const b = teclasTela[i]; b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(() => b.classList.remove('on'), ms) }
 function reanima(e, c) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); clearTimeout(e['t' + c]); e['t' + c] = setTimeout(() => e.classList.remove(c), 750) }
 
 function acerta(n) {
-  Som.nota(n.tom, undefined, undefined, n.dura * J.T); n.st = 1; n.el.classList.add('foi'); n.el.classList.remove('alvo')
-  $('#mira').style.setProperty('--brilha', CORES[cfg.cores[n.c]]); reanima($('#mira'), 'bate')
+  Som.nota(n.tom, undefined, undefined, n.dura * J.T); n.st = 1; n.el.classList.add('foi')
+  miraEl.style.setProperty('--brilha', CORES[cfg.cores[n.c]]); reanima(miraEl, 'bate')
   J.certos++; J.canta = .35; J.quando = performance.now(); J.ultimaCor = n.c
 }
 function erra() { Som.arranhao(); reanima($('#toca'), 'arranha'); J.opa = .7; J.erros++ }
@@ -165,14 +193,14 @@ function fimDaVolta(boa, fraca) {
 }
 function entraMusico() {
   const [n] = BANDA[J.banda++]; el[n].p.className = 'perso entra'; cara(n, 'canta'); setTimeout(() => cara(n, 'feliz'), 1300)
-  J.pulo = .8; setTimeout(() => Som.chegou(60), 260)
+  const a = J; J.pulo = .8; setTimeout(() => { if (J === a) Som.chegou(60) }, 260)
 }
 function festa() {
   J.fase = 'espera-festa'; marca(); const a = J
   cfg.feitos[J.i] = 1; guarda()
   setTimeout(() => {
     if (J !== a) return
-    confete()
+    confete(); while (J.banda < 4) { const [n] = BANDA[J.banda++]; el[n].p.className = 'perso entra' } // na festa toca a banda inteira
     setTimeout(() => { if (J !== a) return; comecaFesta() }, 1500)
   }, 700)
 }
@@ -196,7 +224,7 @@ function passoFesta(dt) {
   while (F.i < F.sons.length && F.sons[F.i][0] - F.t < .1) { const [t, som] = F.sons[F.i++]; som(Som.agora() + Math.max(0, t - F.t)) }
   if (F.k < F.partes.length - 1 && F.t >= F.partes[F.k + 1].t0 - (F.k < 0 ? 9 : 0)) { const p = F.partes[++F.k]; J.N = p.N; J.notas = p.notas; F.v = 0; poeBolas(p.notas, p.N) }
   const p = F.partes[F.k]; J.pos = Math.min(p.N, (F.t - p.t0) / p.T)
-  for (let n; (n = p.notas[F.v]) && n.s <= J.pos; F.v++) { if (n.c !== null) acende(n.c, 130); $('#mira').style.setProperty('--brilha', CORES[corNota(n.c)]); reanima($('#mira'), 'bate'); n.el.classList.add('foi'); J.canta = .25 }
+  for (let n; (n = p.notas[F.v]) && n.s <= J.pos; F.v++) { if (n.c !== null) acende(n.c, 130); miraEl.style.setProperty('--brilha', CORES[corNota(n.c)]); reanima(miraEl, 'bate'); n.el.classList.add('foi'); J.canta = .25 }
   if (F.t >= F.fim && !F.tcham) { F.tcham = 1; for (let i = 0; i < 5; i++) acende(i, 700); J.canta = .9; J.pulo = .8 }
   if (F.t > F.fim + 1.9) fim()
 }
@@ -212,7 +240,7 @@ function fim() {
 function confete() {
   if (calmo) return
   $('#confete').innerHTML = Array.from({ length: 60 }, () => `<i style="left:${Math.random() * 100}%;background:${TINTAS[Math.random() * 5 | 0]};border-radius:${Math.random() < .5 ? '50%' : '3px'};--t:${2.200 + Math.random() * 2}s;--e:${Math.random() * 1.600}s;--x:${Math.random() * 20 - 10}vw;--g:${Math.random() * 900 - 450}deg"></i>`).join('')
-  setTimeout(() => $('#confete').innerHTML = '', 6500)
+  clearTimeout(confete.t); confete.t = setTimeout(() => $('#confete').innerHTML = '', 6500)
 }
 
 // ---------- acompanhamento: cada casa do disco tem duas metades ----------
@@ -261,9 +289,10 @@ function passo(dt) {
 }
 function desenha(dt, t) {
   if (!J) return
-  const giro = J.pos / J.N * 360; $('#giro').style.transform = `rotate(${giro}deg)`; $('#giro').style.setProperty('--giro', giro + 'deg')
+  giraDisco()
+  if (J.fase === 'fim') return // o painel do fim cobre a banda
   for (const k of ['canta', 'opa', 'pulo']) J[k] = Math.max(0, (J[k] || 0) - dt)
-  const f = J.fase === 'fim' ? t / 480 : J.festa ? J.festa.t / .42 : J.pos, vivo = J.anda || J.fase === 'fim', am = calmo ? .2 : J.fase === 'joga' || J.fase === 'conta' ? .7 : 1.3
+  const f = J.festa ? J.festa.t / .42 : J.pos, vivo = J.anda, am = calmo ? .2 : J.fase === 'joga' || J.fase === 'conta' ? .7 : 1.3
   let k = 0
   for (const n in el) {
     const e = el[n]; if (n !== 'juca' && e.p.classList.contains('espera')) continue
@@ -271,16 +300,17 @@ function desenha(dt, t) {
     const q = Math.abs(Math.sin((f + k * .5) * Math.PI)), w = Math.sin((f + k * .5) * Math.PI), res = Math.sin(t / 700 + k) * .008, pu = n === 'juca' ? Math.sin(Math.min(1, J.pulo * 2) * Math.PI) * 7 : 0, a = am * e.amp
     e.p.style.transform = `translateY(${-(q * 5 * a + pu)}%) rotate(${w * 4 * a}deg) scale(${1 + (1 - q) * .05 * a - res},${1 - (1 - q) * .06 * a + res})`
     e.pisca -= dt; if (e.pisca < -.13) e.pisca = 1.500 + Math.random() * 3.500
-    e.olhos.forEach(o => o.setAttribute('transform', `scale(1 ${e.pisca < 0 ? .08 : 1})`))
-    const dx = J.opa && n === 'juca' ? Math.sin(t / 60) * .15 : J.fase === 'fim' ? 0 : .3, dy = J.fase === 'fim' ? .1 : -.17
-    e.pup.forEach(([o, r]) => o.setAttribute('transform', `translate(${dx * r} ${dy * r})`))
+    const dx = J.opa && n === 'juca' ? Math.round(Math.sin(t / 60) * 4) * .04 : .3, dy = -.17, fecha = e.pisca < 0
+    // o rosto só é redesenhado quando muda
+    if (e.fecha !== fecha) { e.fecha = fecha; e.olhos.forEach(o => o.setAttribute('transform', `scale(1 ${fecha ? .08 : 1})`)) }
+    if (e.dx !== dx) { e.dx = dx; e.pup.forEach(([o, r]) => o.setAttribute('transform', `translate(${dx * r} ${dy * r})`)) }
     if (n === 'juca') cara(n, J.opa ? 'opa' : J.canta ? 'canta' : 'feliz')
     k++
   }
   const A = el.juca.amp || 0, fe = J.fase !== 'joga' && J.fase !== 'conta', b = Math.sin(f * Math.PI)
   bracos[0].style.transform = `rotate(${(fe ? -8 + b * 26 : 38 + b * 15 * A) - (J.opa ? 45 : 0)}deg)`; bracos[1].style.transform = `rotate(${(fe ? -8 - b * 26 : 38 - b * 15 * A) - (J.opa ? 45 : 0)}deg)`
 }
-function quadro(t) { const dt = Math.min(.1, (t - antes) / 1000); antes = t; passo(Math.max(0, dt)); desenha(Math.max(0, dt), t); requestAnimationFrame(quadro) }
+function quadro(t) { const dt = Math.min(.1, (t - antes) / 1000); antes = t; requestAnimationFrame(quadro); passo(Math.max(0, dt)); desenha(Math.max(0, dt), t) }
 requestAnimationFrame(quadro)
 
 // ---------- teclado ----------
@@ -293,13 +323,14 @@ addEventListener('keydown', e => {
 })
 addEventListener('keyup', e => { const i = qualTecla(e.code); if (i >= 0) solta(i) })
 addEventListener('blur', () => larga())
+addEventListener('contextmenu', e => { if (tela !== 'ajuste') e.preventDefault() }) // dedo parado não abre o menu do navegador
 function qualTecla(k) { if (k in cfg.teclas) return cfg.teclas[k]; const n = /^(?:Digit|Numpad)([1-5])$/.exec(k); return n ? n[1] - 1 : LETRAS.indexOf(k) }
 addEventListener('pointerdown', () => Som.liga())
 
 // ---------- controle USB (Gamepad API) ----------
-const solto = {}; let achouPad = '', padBloqueado = false
+let solto = {}, achouPad = '', padBloqueado = false
 function lePads() {
-  let L; try { L = navigator.getGamepads ? navigator.getGamepads() : [] } catch { padBloqueado = true; return }
+  let L; try { L = navigator.getGamepads ? navigator.getGamepads() : [] } catch { padBloqueado = true; clearInterval(relogioPad); return }
   let nome = ''
   for (const g of L) {
     if (!g || !g.connected) continue
@@ -309,7 +340,9 @@ function lePads() {
       if (on && !solto[c]) apertouPad(k); else if (!on && solto[c]) solta(qualFio(k)); solto[c] = on
     })
   }
-  if (nome !== achouPad) { achouPad = nome; if (tela === 'ajuste') estado() }
+  if (nome !== achouPad) {
+    if (!nome) { solto = {}; larga() } // o cabo soltou
+    achouPad = nome; ritmoPad(); if (tela === 'ajuste') estado() }
 }
 function apertouPad(k) {
   Som.liga(); setTimeout(verSom, 400)
@@ -317,7 +350,10 @@ function apertouPad(k) {
   const i = qualFio(k); if (i >= 0) aperta(i)
 }
 function qualFio(k) { return k in cfg.pad ? cfg.pad[k] : Object.keys(cfg.pad).length ? -1 : k < 5 ? k : -1 }
-setInterval(lePads, 5)
+// com controle, lê 200 vezes por segundo; sem controle, só procura de vez em quando
+let relogioPad
+function ritmoPad() { clearInterval(relogioPad); relogioPad = setInterval(lePads, achouPad ? 5 : 60) }
+ritmoPad(); addEventListener('gamepadconnected', lePads)
 // alguns navegadores só soltam o som depois de um clique ou tecla
 const verSom = () => { $('#semsom').hidden = cfg.mudo || Som.pronto() }
 addEventListener('pointerdown', () => setTimeout(verSom, 200)); addEventListener('keydown', () => setTimeout(verSom, 200))
@@ -373,6 +409,6 @@ if (!document.fullscreenEnabled) $('.b-cheia').hidden = true
 $('.b-cheia').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => $('.b-cheia').hidden = true) }
 
 // carrega as imagens do jogo com antecedência
-addEventListener('load', () => ['disco', 'agulha', ...MUSICAS.map(m => 'f_' + m.fig), ...cfg.cores.flatMap(c => ['b0_' + c, 'b1_' + c, 'n_' + c])].forEach(n => { new Image().src = `img/${n}.webp` }))
+addEventListener('load', () => ['disco', 'n_' + corNota(null), 'agulha', ...MUSICAS.map(m => 'f_' + m.fig), ...cfg.cores.flatMap(c => ['b0_' + c, 'b1_' + c, 'n_' + c])].forEach(n => { new Image().src = `img/${n}.webp` }))
 window.Girabum = { get J() { return J }, get tela() { return tela }, cfg: () => cfg } // para os testes
 }
